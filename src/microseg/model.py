@@ -35,8 +35,18 @@ class Policy:
 
     @staticmethod
     def from_dict(data):
-        return Policy(
-            zones=dict(data.get("zones", {})),
-            devices=[Device(**d) for d in data.get("devices", [])],
-            flows=[Flow(**f) for f in data.get("flows", [])],
-        )
+        """Build a Policy from parsed JSON. Raises ValueError on a wrong shape (not a dict, a
+        device or flow with missing or unknown keys) — the CLI turns that into exit 2."""
+        if not isinstance(data, dict):
+            raise ValueError("inventory must be a JSON object with zones, devices and flows")
+        zones, devices, flows = data.get("zones", {}), data.get("devices", []), data.get("flows", [])
+        if not isinstance(zones, dict) or not isinstance(devices, list) or not isinstance(flows, list):
+            raise ValueError("zones must be an object; devices and flows must be lists")
+        try:
+            return Policy(
+                zones=dict(zones),
+                devices=[Device(**d) for d in devices],
+                flows=[Flow(**f) for f in flows],
+            )
+        except TypeError as e:  # missing/unknown keys, or an entry that isn't an object
+            raise ValueError(f"malformed device or flow entry: {e}") from None

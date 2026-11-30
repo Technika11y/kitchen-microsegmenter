@@ -1,6 +1,7 @@
 """The policy linter — pure functions, so the zero-trust invariant is unit-testable
 without touching a firewall."""
 from .model import TIERS
+from .validate import validate
 
 
 def _tier(policy, zone):
@@ -10,7 +11,12 @@ def _tier(policy, zone):
 
 def lint(policy):
     """Return a list of findings: {rule, severity, message}."""
-    findings = []
+    # malformed values first: they are never safe to reason about, let alone render
+    findings = list(validate(policy))
+    if findings:
+        # Malformed values (lists where strings belong, injected text...) aren't safe to reason
+        # about further — and some can't even be hashed. Report them and stop: fail closed.
+        return findings
     zone_names = set(policy.zones)
 
     # zones must use a known trust tier
@@ -47,7 +53,7 @@ def lint(policy):
                 findings.append(_f("flow-unknown-zone", "error",
                     f'flow references undeclared zone "{z}"'))
         st, dt = _tier(policy, fl.src_zone), _tier(policy, fl.dst_zone)
-        if st is not None and dt is not None and st < dt and not fl.audited_exception:
+        if st is not None and dt is not None and st < dt and fl.audited_exception is not True:
             findings.append(_f("uptier-flow", "error",
                 f'flow {fl.src_zone}->{fl.dst_zone}:{fl.port} lets a lower-trust zone reach a '
                 f'higher-trust one — a compromised {fl.src_zone} device could pivot into '

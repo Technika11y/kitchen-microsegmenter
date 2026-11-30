@@ -21,7 +21,7 @@ PYTHONPATH=src python3 -m microseg.cli lint examples/kitchen.json
 
 ## Status — read this first
 
-**Pre-alpha (`v0.1.0a0`). Honest state of the code:**
+**Pre-alpha (`v0.2.0a0`). Honest state of the code:**
 
 | Capability | State |
 |---|---|
@@ -31,6 +31,11 @@ PYTHONPATH=src python3 -m microseg.cli lint examples/kitchen.json
 | Linter: duplicate device IPs (breaks segmentation) and duplicate device ids | ✅ works |
 | `generate` default-deny nftables ruleset with explicit allows | ✅ works |
 | **Fails closed** — refuses to emit rules from an invalid policy; never auto-applies | ✅ works |
+| **SARIF 2.1.0 output** (`lint --sarif`) for GitHub code scanning | ✅ works, tested |
+| **Untrusted-input hardening**: zone names, IPv4 addresses, ports, protocol, `audited_exception` (a real boolean, not `"false"`) and single-line notes are validated — declared and referenced zones alike — before anything is rendered; `generate` runs the full lint itself and refuses on any error, even as a library call | ✅ works, tested (incl. 312 seeded poisoned policies per run; the test requires > 200) |
+| Generated ruleset replaces **only its own table** (`table inet microseg`), atomically — never `flush ruleset` | ✅ works, tested |
+| Every declared zone gets a set, even with no devices yet, so a flow to an empty zone still loads | ✅ works, tested |
+| Property tests on well-formed policies: lint never misses an up-tier pivot; every `accept` in the output traces back to a declared flow (up-tier only if audited); every output line fits the generator's grammar; default-deny always present; deterministic | ✅ works, tested |
 | YAML inventories, IPv6, per-device (not per-zone) rules | ⚠️ not built — [roadmap](#roadmap) |
 | Live host discovery / agent | ❌ out of scope by design (you supply the inventory) |
 
@@ -77,7 +82,8 @@ dark mid-service.
 - [ ] YAML inventories (alongside JSON)
 - [ ] IPv6 + per-device rules
 - [ ] `diff` mode: what changes vs. the currently-loaded ruleset
-- [ ] SARIF output + the shared Technika11y CI gate
+- [x] SARIF output
+- [ ] The shared Technika11y CI gate
 - [ ] Pairing with the Kitchen IoT Firmware Auditor (OPS-09) for device-risk-weighted policy
 
 ## License
